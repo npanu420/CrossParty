@@ -12,7 +12,7 @@ public partial class App : Application
         if (Array.Exists(e.Args, arg => arg == "--session-log"))
         {
             if (SessionLog.Start() is null)
-                MessageBox.Show("Impossibile aprire il log della sessione.", "Party Viewer");
+                MessageBox.Show("Impossibile aprire il log della sessione.", "CrossParty");
             DispatcherUnhandledException += (_, args) => SessionLog.Write("errore WPF", args.Exception.ToString());
             AppDomain.CurrentDomain.UnhandledException += (_, args) =>
                 SessionLog.Write("errore processo", args.ExceptionObject.ToString() ?? "");
