@@ -14,7 +14,7 @@ public sealed partial class FullscreenWindow : Window
     public FullscreenWindow(Window owner)
     {
         InitializeComponent();
-        HintText.Text = Loc.IsItalian ? "Esc o doppio clic per uscire" : "Esc or double-click to exit";
+        HintText.Text = Loc.T("fullscreen.exitHint");
         // Open on the same monitor as the main window.
         WindowState = WindowState.Normal;
         Left = owner.Left + 10; Top = owner.Top + 10;

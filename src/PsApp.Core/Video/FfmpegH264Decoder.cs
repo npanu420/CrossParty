@@ -32,7 +32,7 @@ public sealed class FfmpegH264Decoder : IDisposable
     {
         _ffmpegPath = ffmpegPath ?? FindFfmpeg()
             ?? throw new FileNotFoundException(
-                "ffmpeg non trovato. Installalo (es. 'winget install Gyan.FFmpeg') o imposta PSAPP_FFMPEG col percorso di ffmpeg.exe.");
+                "ffmpeg not found. Install it (e.g. 'winget install Gyan.FFmpeg') or set PSAPP_FFMPEG to the path of ffmpeg.exe.");
         _pump = Task.Run(PumpAsync);
     }
 
@@ -66,7 +66,7 @@ public sealed class FfmpegH264Decoder : IDisposable
             // falling behind: flush and restart from the next keyframe (a skip is better than growing latency)
             while (_queue.TryTake(out _)) { }
             _waitKeyframe = true;
-            Log?.Invoke("decoder in ritardo: scarto i frame fino al prossimo keyframe");
+            Log?.Invoke("decoder falling behind: dropping frames until the next keyframe");
         }
     }
 
@@ -95,7 +95,7 @@ public sealed class FfmpegH264Decoder : IDisposable
     {
         StopProcess();
         _width = w; _height = h;
-        Log?.Invoke($"decoder avviato: {w}x{h}");
+        Log?.Invoke($"decoder started: {w}x{h}");
         var psi = new ProcessStartInfo(_ffmpegPath)
         {
             RedirectStandardInput = true,
@@ -112,7 +112,7 @@ public sealed class FfmpegH264Decoder : IDisposable
                  })
             psi.ArgumentList.Add(a);
 
-        var proc = Process.Start(psi) ?? throw new InvalidOperationException("impossibile avviare ffmpeg");
+        var proc = Process.Start(psi) ?? throw new InvalidOperationException("could not start ffmpeg");
         proc.ErrorDataReceived += (_, e) => { if (!string.IsNullOrWhiteSpace(e.Data)) Log?.Invoke("ffmpeg: " + e.Data); };
         proc.BeginErrorReadLine();
         _proc = proc;

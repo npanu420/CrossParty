@@ -73,11 +73,11 @@ public sealed class PartyP2PVoice : IAsyncDisposable
         {
             await _party.PatchMeAsync(_partyId, new JsonObject { ["voiceChatActivated"] = true }, ct);
             _voiceStatePublished = true;
-            Log?.Invoke("Aggiornamento voiceChatActivated=true accettato dal server");
+            Log?.Invoke("Server accepted voiceChatActivated=true");
         }
         catch (HttpRequestException ex)
         {
-            Log?.Invoke("Impossibile pubblicare voiceChatActivated=true: " + ex.Message);
+            Log?.Invoke("Could not publish voiceChatActivated=true: " + ex.Message);
             return;
         }
 
@@ -85,12 +85,12 @@ public sealed class PartyP2PVoice : IAsyncDisposable
         {
             var members = await _party.GetMembersWithCustomDataAsync(_partyId, ct);
             var me = members.FirstOrDefault(m => m["accountId"]?.ToString() == _myAccountId);
-            Log?.Invoke($"Stato del PC prima dell'offerta: voiceChatActivated={me?["voiceChatActivated"]?.ToString() ?? "assente"}");
+            Log?.Invoke($"PC state before offer: voiceChatActivated={me?["voiceChatActivated"]?.ToString() ?? "missing"}");
             foreach (var remote in members.Where(m => m != me))
-                Log?.Invoke($"Stato di {remote["onlineId"] ?? remote["accountId"]} ({remote["platform"]}): "
-                    + $"voiceChatActivated={remote["voiceChatActivated"]?.ToString() ?? "assente"}");
+                Log?.Invoke($"State of {remote["onlineId"] ?? remote["accountId"]} ({remote["platform"]}): "
+                    + $"voiceChatActivated={remote["voiceChatActivated"]?.ToString() ?? "missing"}");
         }
-        catch (HttpRequestException ex) { Log?.Invoke("Lettura dello stato voce fallita: " + ex.Message); }
+        catch (HttpRequestException ex) { Log?.Invoke("Reading voice state failed: " + ex.Message); }
     }
 
     public void StartAudio()
@@ -100,12 +100,12 @@ public sealed class PartyP2PVoice : IAsyncDisposable
         _audio.RemoteLevel += (ssrc, level) =>
         {
             if (level <= 0.08f || Interlocked.Exchange(ref _remoteSignalSeen, 1) != 0) return;
-            Log?.Invoke($"Primo segnale audio remoto decodificato, SSRC={ssrc}");
+            Log?.Invoke($"First remote audio decoded, SSRC={ssrc}");
         };
         _audio.EncodedFrame += (opus, duration) =>
         {
             if (Interlocked.Increment(ref _micFrames) == 1)
-                Log?.Invoke($"Primo frame Opus dal microfono ({opus.Length} byte)");
+                Log?.Invoke($"First Opus frame from mic ({opus.Length} bytes)");
             List<Peer> peers;
             lock (_lock)
             {
@@ -118,7 +118,7 @@ public sealed class PartyP2PVoice : IAsyncDisposable
                 p.Pc.SendAudio(duration, opus);
                 var sent = Interlocked.Increment(ref p.AudioSent);
                 if (sent == 1 || sent % 250 == 0)
-                    Log?.Invoke($"Frame audio passati a WebRTC per {p.AccountId}: {sent}");
+                    Log?.Invoke($"Audio frames sent to WebRTC for {p.AccountId}: {sent}");
             }
         };
         _audio.Start();
@@ -140,7 +140,7 @@ public sealed class PartyP2PVoice : IAsyncDisposable
         var offer = peer.Pc.createOffer(null);
         await peer.Pc.setLocalDescription(offer);
         await SendSdpAsync(peer, "offer", peer.Pc.localDescription?.sdp.ToString() ?? offer.sdp, ct);
-        Log?.Invoke($"offerta SDP inviata a {accountId} ({platform})");
+        Log?.Invoke($"SDP offer sent to {accountId} ({platform})");
     }
 
     /// <summary>Handles "customMessage" pushes: SDP answers (and offers) from other members.</summary>
@@ -152,29 +152,29 @@ public sealed class PartyP2PVoice : IAsyncDisposable
         if (data?["sessionId"]?.ToString() is { } partyId && partyId != _partyId) return;
 
         var packet = ExtractPacket(push);
-        if (packet is null || packet.Length < 44) { Log?.Invoke("customMessage senza pacchetto leggibile"); return; }
+        if (packet is null || packet.Length < 44) { Log?.Invoke("customMessage without a readable packet"); return; }
 
         var sequence = BitConverter.ToUInt32(packet, 4);
         var type = BitConverter.ToUInt32(packet, 8);
         var fromAccount = BitConverter.ToUInt64(packet, 16).ToString();
         var fromPlatform = BitConverter.ToUInt64(packet, 24);
         var length = BitConverter.ToUInt32(packet, 40);
-        Log?.Invoke($"customMessage da {fromAccount}/{fromPlatform}: sequenza {sequence}, tipo {type}, {length} byte");
+        Log?.Invoke($"customMessage from {fromAccount}/{fromPlatform}: sequence {sequence}, type {type}, {length} bytes");
         if (type != 1 || length > (uint)(packet.Length - 44)) return;
 
         var text = Encoding.UTF8.GetString(packet, 44, (int)length);
         var separator = text.IndexOf('\n');
-        if (separator < 0) { Log?.Invoke("Segnalazione senza prefisso"); return; }
+        if (separator < 0) { Log?.Invoke("Signaling message without prefix"); return; }
         var prefix = text[..separator];
         JsonObject? msg;
         try { msg = JsonNode.Parse(text[(separator + 1)..]) as JsonObject; }
-        catch (System.Text.Json.JsonException) { Log?.Invoke("JSON della segnalazione non valido"); return; }
+        catch (System.Text.Json.JsonException) { Log?.Invoke("Invalid signaling JSON"); return; }
         var sdpType = msg?["type"]?.ToString();
         var sdp = msg?["sdp"]?.ToString();
-        Log?.Invoke($"Segnalazione da {fromAccount}: prefisso={prefix}; tipo={sdpType ?? "-"}; {DescribeSdp(sdp)}");
+        Log?.Invoke($"Signaling from {fromAccount}: prefix={prefix}; type={sdpType ?? "-"}; {DescribeSdp(sdp)}");
         if (prefix == "3/1/1" && sdpType == "bridge_fallback")
         {
-            Log?.Invoke($"Fallback da {fromAccount}: retry={msg?["retry_count"]}; errore P2P={msg?["p2p_error_code"]}");
+            Log?.Invoke($"Fallback from {fromAccount}: retry={msg?["retry_count"]}; P2P error={msg?["p2p_error_code"]}");
             await StartBridgeFallbackAsync(fromAccount);
             return;
         }
@@ -190,7 +190,7 @@ public sealed class PartyP2PVoice : IAsyncDisposable
         if (sdpType == "answer" && peer is not null && !peer.Pc.IsClosed)
         {
             var rc = peer.Pc.setRemoteDescription(new RTCSessionDescriptionInit { type = RTCSdpType.answer, sdp = sdp });
-            Log?.Invoke($"risposta SDP di {fromAccount}: {rc}");
+            Log?.Invoke($"SDP answer from {fromAccount}: {rc}");
         }
         else if (sdpType == "offer")
         {
@@ -204,15 +204,15 @@ public sealed class PartyP2PVoice : IAsyncDisposable
                 }
             }
             var rc = peer.Pc.setRemoteDescription(new RTCSessionDescriptionInit { type = RTCSdpType.offer, sdp = sdp });
-            Log?.Invoke($"offerta SDP di {fromAccount}: {rc}");
+            Log?.Invoke($"SDP offer from {fromAccount}: {rc}");
             if (rc != SetDescriptionResultEnum.OK) return;
             await WaitGatheringAsync(peer.Pc, default);
             var answer = peer.Pc.createAnswer(null);
             await peer.Pc.setLocalDescription(answer);
             await SendSdpAsync(peer, "answer", answer.sdp, default);
-            Log?.Invoke($"risposta SDP inviata a {fromAccount}");
+            Log?.Invoke($"SDP answer sent to {fromAccount}");
         }
-        else Log?.Invoke($"Segnalazione non applicata: tipo={sdpType ?? "-"}; peer noto={peer is not null}");
+        else Log?.Invoke($"Signaling not applied: type={sdpType ?? "-"}; known peer={peer is not null}");
     }
 
     private async Task StartBridgeFallbackAsync(string fromAccount)
@@ -233,9 +233,9 @@ public sealed class PartyP2PVoice : IAsyncDisposable
             }
             bridge.Log += message => Log?.Invoke("[bridge] " + message);
             bridge.StateChanged += state => BridgeStateChanged?.Invoke(state);
-            Log?.Invoke($"Fallback richiesto da {fromAccount}: collegamento al bridge del party");
+            Log?.Invoke($"Fallback requested by {fromAccount}: joining the party bridge");
             BridgeStateChanged?.Invoke("connecting");
-            foreach (var peer in peers) peer.Pc.Close("passaggio al bridge vocale");
+            foreach (var peer in peers) peer.Pc.Close("switching to voice bridge");
 
             try { await bridge.StartAsync(audio, _lifetime.Token); }
             catch (Exception ex)
@@ -244,7 +244,7 @@ public sealed class PartyP2PVoice : IAsyncDisposable
                 lock (_lock) _bridge = null;
                 if (!_lifetime.IsCancellationRequested)
                 {
-                    Log?.Invoke("[bridge] Fallback non riuscito: " + ex.Message);
+                    Log?.Invoke("[bridge] Fallback failed: " + ex.Message);
                     BridgeStateChanged?.Invoke("failed");
                 }
             }
@@ -261,25 +261,25 @@ public sealed class PartyP2PVoice : IAsyncDisposable
             MediaStreamStatusEnum.SendRecv));
         // The offerer opens "control"; the answerer starts the binary "hello" exchange on the same channel.
         if (offerer) _ = CreateControlChannelAsync(pc, accountId);
-        pc.ondatachannel += channel => WatchDataChannel(channel, accountId, "remoto", offerer);
+        pc.ondatachannel += channel => WatchDataChannel(channel, accountId, "remote", offerer);
         var peer = new Peer(accountId, platform, pc);
         pc.onconnectionstatechange += s =>
         {
-            Log?.Invoke($"voce con {accountId}: {s}");
+            Log?.Invoke($"voice with {accountId}: {s}");
             PeerStateChanged?.Invoke(accountId, s.ToString());
         };
-        pc.oniceconnectionstatechange += s => Log?.Invoke($"ICE con {accountId}: {s}");
-        pc.onicegatheringstatechange += s => Log?.Invoke($"Raccolta candidati per {accountId}: {s}");
-        pc.OnRtpClosed += reason => Log?.Invoke($"Chiusura WebRTC con {accountId}: {reason ?? "motivo assente"}");
-        pc.OnRtcpBye += reason => Log?.Invoke($"RTCP BYE da {accountId}: {reason ?? "motivo assente"}");
-        pc.sctp.OnStateChanged += state => Log?.Invoke($"SCTP con {accountId}: {state}");
+        pc.oniceconnectionstatechange += s => Log?.Invoke($"ICE with {accountId}: {s}");
+        pc.onicegatheringstatechange += s => Log?.Invoke($"Candidate gathering for {accountId}: {s}");
+        pc.OnRtpClosed += reason => Log?.Invoke($"WebRTC closed with {accountId}: {reason ?? "no reason"}");
+        pc.OnRtcpBye += reason => Log?.Invoke($"RTCP BYE from {accountId}: {reason ?? "no reason"}");
+        pc.sctp.OnStateChanged += state => Log?.Invoke($"SCTP with {accountId}: {state}");
         pc.OnRtpPacketReceived += (_, media, pkt) =>
         {
             if (media != SDPMediaTypesEnum.audio) return;
             var received = Interlocked.Increment(ref peer.AudioReceived);
             var pt = pkt.Header.PayloadType;
             if (received == 1 || received % 250 == 0)
-                Log?.Invoke($"RTP audio da {accountId}: {received} pacchetti, PT={pt}, SSRC={pkt.Header.SyncSource}");
+                Log?.Invoke($"RTP audio from {accountId}: {received} packets, PT={pt}, SSRC={pkt.Header.SyncSource}");
             if (pt == OpusPt) _audio?.OnRemotePacket(pkt.Header.SyncSource, pkt.Payload);
         };
         return peer;
@@ -287,15 +287,15 @@ public sealed class PartyP2PVoice : IAsyncDisposable
 
     private async Task CreateControlChannelAsync(RTCPeerConnection pc, string accountId)
     {
-        try { WatchDataChannel(await pc.createDataChannel("control"), accountId, "locale", offerer: true); }
-        catch (Exception ex) { Log?.Invoke($"Canale dati locale con {accountId}: {ex.Message}"); }
+        try { WatchDataChannel(await pc.createDataChannel("control"), accountId, "local", offerer: true); }
+        catch (Exception ex) { Log?.Invoke($"Local data channel with {accountId}: {ex.Message}"); }
     }
 
     private void WatchDataChannel(RTCDataChannel channel, string accountId, string direction, bool offerer)
     {
-        var description = $"Canale dati {direction} '{channel.label}' con {accountId}";
+        var description = $"{direction} data channel '{channel.label}' with {accountId}";
         Log?.Invoke($"{description}: {channel.readyState}");
-        channel.onclose += () => Log?.Invoke($"{description}: chiuso");
+        channel.onclose += () => Log?.Invoke($"{description}: closed");
         channel.onerror += error => Log?.Invoke($"{description}: {error}");
         var opened = 0;
         var receivedHello = 0;
@@ -305,7 +305,7 @@ public sealed class PartyP2PVoice : IAsyncDisposable
             channel.onmessage += (_, _, data) =>
             {
                 if (!data.AsSpan().SequenceEqual(ControlHello)) return;
-                if (Interlocked.Exchange(ref receivedHello, 1) == 0) Log?.Invoke($"{description}: hello ricevuto");
+                if (Interlocked.Exchange(ref receivedHello, 1) == 0) Log?.Invoke($"{description}: hello received");
                 if (offerer) SendControlHello(channel, description);
             };
         }
@@ -314,7 +314,7 @@ public sealed class PartyP2PVoice : IAsyncDisposable
         void OnOpen()
         {
             if (Interlocked.Exchange(ref opened, 1) != 0) return;
-            Log?.Invoke($"{description}: aperto");
+            Log?.Invoke($"{description}: open");
             if (channel.label == "control" && !offerer) _ = SendControlHeartbeatAsync(channel, description);
         }
     }
@@ -334,12 +334,12 @@ public sealed class PartyP2PVoice : IAsyncDisposable
         try
         {
             channel.send(ControlHello);
-            Log?.Invoke($"{description}: hello inviato");
+            Log?.Invoke($"{description}: hello sent");
             return true;
         }
         catch (Exception ex)
         {
-            Log?.Invoke($"{description}: invio hello fallito ({ex.Message})");
+            Log?.Invoke($"{description}: sending hello failed ({ex.Message})");
             return false;
         }
     }
@@ -354,7 +354,7 @@ public sealed class PartyP2PVoice : IAsyncDisposable
 
     private async Task SendSdpAsync(Peer peer, string type, string sdp, CancellationToken ct)
     {
-        Log?.Invoke($"Preparazione SDP {type} per {peer.AccountId} ({peer.Platform}): {DescribeSdp(sdp)}");
+        Log?.Invoke($"Preparing SDP {type} for {peer.AccountId} ({peer.Platform}): {DescribeSdp(sdp)}");
         var me = new JsonObject { ["account_id"] = _myAccountId, ["platform"] = (int)PartySessionClient.MirandaPlatformMobile };
         var msg = new JsonObject
         {
@@ -379,13 +379,13 @@ public sealed class PartyP2PVoice : IAsyncDisposable
 
     private static string DescribeSdp(string? sdp)
     {
-        if (sdp is null) return "SDP assente";
+        if (sdp is null) return "no SDP";
         var lines = sdp.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
         var candidates = lines.Count(line => line.StartsWith("a=candidate:", StringComparison.Ordinal));
         var media = lines.Where(line => line.StartsWith("m=", StringComparison.Ordinal)
             || line.StartsWith("a=rtpmap:", StringComparison.Ordinal)
             || line.StartsWith("a=setup:", StringComparison.Ordinal));
-        return $"SDP {sdp.Length} caratteri, candidati={candidates}; {string.Join("; ", media)}";
+        return $"SDP {sdp.Length} chars, candidates={candidates}; {string.Join("; ", media)}";
     }
 
     /// <summary>The binary packet inside a customMessage push ("payload" field: "ver=1.0, type=binary, body=...").</summary>
@@ -419,18 +419,18 @@ public sealed class PartyP2PVoice : IAsyncDisposable
         lock (_lock) { peers = _peers.Values.ToList(); _peers.Clear(); }
         foreach (var p in peers)
         {
-            Log?.Invoke($"Totali audio con {p.AccountId}: tx={Volatile.Read(ref p.AudioSent)}, rx={Volatile.Read(ref p.AudioReceived)}");
-            try { p.Pc.Close("uscita dalla voce"); } catch { }
+            Log?.Invoke($"Audio totals with {p.AccountId}: tx={Volatile.Read(ref p.AudioSent)}, rx={Volatile.Read(ref p.AudioReceived)}");
+            try { p.Pc.Close("leaving voice"); } catch { }
         }
-        Log?.Invoke($"Fine voce: frame microfono={Volatile.Read(ref _micFrames)}, peer={peers.Count}");
+        Log?.Invoke($"Voice ended: mic frames={Volatile.Read(ref _micFrames)}, peers={peers.Count}");
         _audio?.Dispose();
         if (!_voiceStatePublished) return;
         try
         {
             await _party.PatchMeAsync(_partyId, new JsonObject { ["voiceChatActivated"] = false });
-            Log?.Invoke("Aggiornamento voiceChatActivated=false accettato dal server");
+            Log?.Invoke("Server accepted voiceChatActivated=false");
         }
-        catch (HttpRequestException ex) { Log?.Invoke("Impossibile pubblicare voiceChatActivated=false: " + ex.Message); }
+        catch (HttpRequestException ex) { Log?.Invoke("Could not publish voiceChatActivated=false: " + ex.Message); }
     }
 
     private sealed record Peer(string AccountId, string Platform, RTCPeerConnection Pc)

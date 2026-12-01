@@ -87,7 +87,7 @@ public partial class MainWindow : Window
 
         Loaded += async (_, _) =>
         {
-            SessionLog.Write("app", "Finestra caricata");
+            SessionLog.Write("app", "Window loaded");
             var args = Environment.GetCommandLineArgs();
             var playIdx = Array.IndexOf(args, "--play");
             if (playIdx >= 0 && playIdx + 1 < args.Length) { await PlayFileAsync(args[playIdx + 1]); return; }
@@ -164,7 +164,7 @@ public partial class MainWindow : Window
 
     private void ShowLogin()
     {
-        SessionLog.Write("accesso", "Schermata di login");
+        SessionLog.Write("login", "Login screen");
         LoginPanel.Visibility = Visibility.Visible;
         AppShell.Visibility = Visibility.Collapsed;
     }
@@ -178,13 +178,13 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            SessionLog.Write("accesso", "Sessione PSN non disponibile: " + ex.GetType().Name);
+            SessionLog.Write("login", "PSN session unavailable: " + ex.GetType().Name);
             LoginErrorText.Text = Loc.F("login.failed", ex.Message);
             LoginErrorText.Visibility = Visibility.Visible;
             ShowLogin();
             return;
         }
-        SessionLog.Write("accesso", "Sessione PSN attiva");
+        SessionLog.Write("login", "PSN session active");
         LoginPanel.Visibility = Visibility.Collapsed;
         AppShell.Visibility = Visibility.Visible;
         RefreshAccountFooterText();
@@ -223,7 +223,7 @@ public partial class MainWindow : Window
 
     private async Task DoLoginAsync(string npsso)
     {
-        SessionLog.Write("accesso", "Login PSN richiesto");
+        SessionLog.Write("login", "PSN login requested");
         try
         {
             await CompleteLoginAsync(await ExchangeLoginAsync(npsso));
@@ -246,7 +246,7 @@ public partial class MainWindow : Window
 
     private void ShowLoginError(Exception ex)
     {
-        SessionLog.Write("accesso", "Login PSN fallito: " + ex.GetType().Name);
+        SessionLog.Write("login", "PSN login failed: " + ex.GetType().Name);
         LoginErrorText.Text = Loc.F("login.failed", ex.Message);
         LoginErrorText.Visibility = Visibility.Visible;
     }
@@ -392,7 +392,7 @@ public partial class MainWindow : Window
     {
         if (_voice is null) return;
         _voice.Muted = !_voice.Muted;
-        SessionLog.Write("voce", $"Microfono muto={_voice.Muted}");
+        SessionLog.Write("voice", $"Mic muted={_voice.Muted}");
         UpdateVoiceButtons();
     }
 
@@ -407,10 +407,10 @@ public partial class MainWindow : Window
             var saved = LocalStore.LoadVoiceDevices();
             var mic = ResolveMicIndex(saved, SafeDevices(VoiceAudio.GetInputDevices));
             var speaker = ResolveSpeakerIndex(saved, SafeDevices(VoiceAudio.GetOutputDevices));
-            SessionLog.Write("voce", $"Avvio party={partyId}; mic={mic} ({saved.MicName}); uscita={speaker} ({saved.SpeakerName})");
+            SessionLog.Write("voice", $"Starting party={partyId}; mic={mic} ({saved.MicName}); output={speaker} ({saved.SpeakerName})");
             // Direct P2P voice with each member, like the PS App (SDP offer sent via customMessage miranda:12).
             var voice = new PartyP2PVoice(partyId, tokens.AccessToken, _myAccountId, mic, speaker);
-            if (SessionLog.IsEnabled) voice.Log += m => AppendTechLog("[voce] " + m);
+            if (SessionLog.IsEnabled) voice.Log += m => AppendTechLog("[voice] " + m);
             var micActive = 0;
             voice.MicLevel += level =>
             {
@@ -425,10 +425,10 @@ public partial class MainWindow : Window
             voice.PeerStateChanged += (acc, state) => Dispatcher.BeginInvoke(() =>
             {
                 var name = _currentParty?.MemberInfos.FirstOrDefault(m => m.AccountId == acc)?.OnlineId ?? acc;
-                if (state == "connected") LogActivity(Icons.Hd, Loc.IsItalian ? "voce collegata" : "voice connected", who: name);
-                else if (state is "failed") LogActivity(Icons.Hd, Loc.IsItalian ? "voce non riuscita" : "voice failed", who: name, error: true);
+                if (state == "connected") LogActivity(Icons.Hd, Loc.T("activity.voiceConnected"), who: name);
+                else if (state is "failed") LogActivity(Icons.Hd, Loc.T("activity.voiceFailed"), who: name, error: true);
                 else if (state == "closed" && ReferenceEquals(_voice, voice))
-                    LogActivity(Icons.Hd, Loc.IsItalian ? "collegamento vocale chiuso" : "voice connection closed", who: name, error: true);
+                    LogActivity(Icons.Hd, Loc.T("activity.voiceClosed"), who: name, error: true);
             });
             voice.BridgeStateChanged += state => Dispatcher.BeginInvoke(() =>
             {
@@ -482,7 +482,7 @@ public partial class MainWindow : Window
 
     private async Task ChangeVoiceDevicesAsync(LocalStore.VoiceDevices devices)
     {
-        SessionLog.Write("audio", $"Selezione mic={devices.MicName ?? "predefinito"}; uscita={devices.SpeakerName ?? "predefinita"}");
+        SessionLog.Write("audio", $"Selected mic={devices.MicName ?? "default"}; output={devices.SpeakerName ?? "default"}");
         LocalStore.SaveVoiceDevices(devices with { StreamVolume = (float)(VolumeSlider.Value / 100.0) });
         if (_voice is null || _voicePartyId is null) return;
         LogActivity(Icons.Hd, Loc.T("voice.restart"));
@@ -493,7 +493,7 @@ public partial class MainWindow : Window
 
     private async Task LogoutAsync()
     {
-        SessionLog.Write("accesso", "Logout richiesto");
+        SessionLog.Write("login", "Logout requested");
         await StopVoiceAsync(quiet: true);
         await StopWatchingAsync();
         if (_push is not null) { try { await _push.DisposeAsync(); } catch { } _push = null; }
@@ -530,7 +530,7 @@ public partial class MainWindow : Window
     {
         var changed = _currentParty?.SessionId != party?.SessionId;
         _currentParty = party;
-        SessionLog.Write("party", $"Sessione={party?.SessionId ?? "-"}; cambiata={changed}; membri={party?.MemberInfos.Count ?? 0}");
+        SessionLog.Write("party", $"Session={party?.SessionId ?? "-"}; changed={changed}; members={party?.MemberInfos.Count ?? 0}");
         if (changed)
         {
             _activeShares.Clear();
@@ -588,7 +588,7 @@ public partial class MainWindow : Window
                     ["customData4"] = PartySessionClient.BuildCustomData4(),
                 });
             }
-            catch (Exception ex) { AppendTechLog("[party] customData4 non aggiornato: " + ex.Message); }
+            catch (Exception ex) { AppendTechLog("[party] customData4 not updated: " + ex.Message); }
             LogActivity(Icons.Invite, Loc.F("party.created", friend.OnlineId));
             await RefreshListsAsync();
         }
@@ -614,7 +614,7 @@ public partial class MainWindow : Window
         if (_currentParty is null) return;
         if (MessageBox.Show(Loc.T("party.leaveConfirmTitle"), Loc.T("party.leave"),
                 MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
-        SessionLog.Write("party", $"Uscita richiesta sessione={_currentParty.SessionId}");
+        SessionLog.Write("party", $"Leave requested session={_currentParty.SessionId}");
         try
         {
             var tokens = await LocalStore.GetFreshTokensAsync();
@@ -690,7 +690,7 @@ public partial class MainWindow : Window
         if (SessionLog.IsEnabled)
         {
             var details = (n["body"] as JsonObject)?["data"] as JsonObject;
-            AppendTechLog($"[push] {dataType} sessione={details?["sessionId"]} membri={(details?["members"] as JsonArray)?.Count}");
+            AppendTechLog($"[push] {dataType} session={details?["sessionId"]} members={(details?["members"] as JsonArray)?.Count}");
         }
 
         if (dataType.Contains("customMessage", StringComparison.Ordinal))
@@ -704,7 +704,7 @@ public partial class MainWindow : Window
         {
             var isNew = !_activeShares.ContainsKey(share.StreamerAccountId);
             _activeShares[share.StreamerAccountId] = share;
-            if (isNew) LogActivity(Icons.Hd, "dati della condivisione ricevuti", who: share.StreamerOnlineId);
+            if (isNew) LogActivity(Icons.Hd, Loc.T("activity.shareDataReceived"), who: share.StreamerOnlineId);
             if (_watchingAccountId is null && !_connectingShare) _ = StartWatchingAsync(share);
             _refreshDebounce.Stop(); _refreshDebounce.Start();
             return;
@@ -715,7 +715,7 @@ public partial class MainWindow : Window
         {
             if (_requestedPreviews.Add(preview.PreviewId))
             {
-                LogActivity(Icons.Share, "ha iniziato a condividere lo schermo", who: preview.StreamerOnlineId);
+                LogActivity(Icons.Share, Loc.T("activity.shareStarted"), who: preview.StreamerOnlineId);
                 // Same as tapping the preview in the PS App: asks the PS5 to switch to the real stream.
                 if (_watchingAccountId is null && !_connectingShare)
                     _ = RequestWatchAsync(preview.PartySessionId, preview.StreamerAccountId, preview.StreamerOnlineId, preview.StreamerPlatform);
@@ -726,13 +726,13 @@ public partial class MainWindow : Window
 
         if (dataType.EndsWith("customData1:updated", StringComparison.Ordinal)) HandleShareStopped(n);
 
-        if (dataType.EndsWith("partySession:created", StringComparison.Ordinal)) LogActivity(Icons.Party, "party creato");
+        if (dataType.EndsWith("partySession:created", StringComparison.Ordinal)) LogActivity(Icons.Party, Loc.T("activity.partyCreated"));
         else if (dataType.EndsWith("members:created", StringComparison.Ordinal))
-            LogActivity(Icons.Join, Loc.IsItalian ? "è entrato nel party" : "joined the party", who: PushMemberName(n));
+            LogActivity(Icons.Join, Loc.T("activity.memberJoined"), who: PushMemberName(n));
         else if (dataType.EndsWith("members:deleted", StringComparison.Ordinal))
-            LogActivity(Icons.Join, Loc.IsItalian ? "è uscito dal party" : "left the party", who: PushMemberName(n));
+            LogActivity(Icons.Join, Loc.T("activity.memberLeft"), who: PushMemberName(n));
         else if (dataType.EndsWith("partySession:deleted", StringComparison.Ordinal))
-            LogActivity(Icons.Party, Loc.IsItalian ? "il party è stato chiuso" : "the party was closed");
+            LogActivity(Icons.Party, Loc.T("activity.partyClosed"));
         else if (dataType.EndsWith("owner:updated", StringComparison.Ordinal)) { /* picked up by the refresh */ }
         else if (dataType.EndsWith("voiceChatActivated:updated", StringComparison.Ordinal)) { /* picked up by the refresh */ }
         else if (dataType.EndsWith("isOnShareScreen:updated", StringComparison.Ordinal)) { /* handled via customData1 above */ }
@@ -744,7 +744,7 @@ public partial class MainWindow : Window
     private static async Task HandleVoicePushAsync(PartyP2PVoice voice, JsonNode message)
     {
         try { await voice.HandlePushAsync(message); }
-        catch (Exception ex) { SessionLog.Write("voce", "Gestione push fallita: " + ex); }
+        catch (Exception ex) { SessionLog.Write("voice", "Push handling failed: " + ex); }
     }
 
     private static string? PushMemberName(JsonNode n) =>
@@ -753,7 +753,7 @@ public partial class MainWindow : Window
 
     private void LogActivity(string icon, string text, string? who = null, bool error = false)
     {
-        SessionLog.Write(error ? "errore" : "attività", who is null ? text : $"{who}: {text}");
+        SessionLog.Write(error ? "error" : "activity", who is null ? text : $"{who}: {text}");
         var bg = error ? Color.FromRgb(0x3A, 0x1C, 0x1A) : Color.FromRgb(0x1E, 0x22, 0x33);
         var fg = error ? Color.FromRgb(0xFF, 0x9B, 0x90) : Color.FromRgb(0xAE, 0xB7, 0xC9);
         var b1 = new SolidColorBrush(bg); b1.Freeze();
@@ -763,7 +763,7 @@ public partial class MainWindow : Window
         ActivityEmptyText.Text = "";
     }
 
-    private static void AppendTechLog(string line) => SessionLog.Write("tecnico", line);
+    private static void AppendTechLog(string line) => SessionLog.Write("debug", line);
 
     private async Task StartWatchingAsync(ActiveShare share)
     {
@@ -808,7 +808,7 @@ public partial class MainWindow : Window
         {
             UpdateQualityButtonText();
             var label = viewer.Profiles.FirstOrDefault(p => p.LayerId == layer)?.Label ?? layer;
-            LogActivity(Icons.Hd, (Loc.IsItalian ? "qualità: " : "quality: ") + label);
+            LogActivity(Icons.Hd, Loc.F("activity.quality", label ?? ""));
         });
 
         var audio = new ShareAudioPlayer { Volume = (float)(VolumeSlider.Value / 100.0) };
@@ -840,7 +840,7 @@ public partial class MainWindow : Window
         var viewer = _viewer; _viewer = null;
         var decoder = _decoder; _decoder = null;
         if (viewer is not null)
-            SessionLog.Write("share", $"Fine visione: party={_watchingPartyId}, streamer={_watchingAccountId}");
+            SessionLog.Write("share", $"Stopped watching: party={_watchingPartyId}, streamer={_watchingAccountId}");
         if (_watchingPartyId is not null) _ = SetWatchingQuietAsync(_watchingPartyId, null);
         _watchingAccountId = null; _watchingShareInfo = null; _watchingPartyId = null;
         try { if (viewer is not null) await viewer.DisposeAsync(); } catch { }
@@ -877,7 +877,7 @@ public partial class MainWindow : Window
             var tokens = await LocalStore.GetFreshTokensAsync();
             await new PartySessionClient(tokens.AccessToken).SetWatchingAsync(partyId, streamerAccountId);
         }
-        catch (Exception ex) { AppendTechLog("[share] Watching non aggiornato: " + ex.Message); }
+        catch (Exception ex) { AppendTechLog("[share] Watching state not updated: " + ex.Message); }
     }
 
     private void MemberWatch_Click(object sender, RoutedEventArgs e)
@@ -900,7 +900,7 @@ public partial class MainWindow : Window
             var tokens = await LocalStore.GetFreshTokensAsync();
             var client = new PartySessionClient(tokens.AccessToken);
             await client.RequestWatchAsync(partyId, _myAccountId, streamerAccountId, streamerPlatform);
-            AppendTechLog("[share] richiesta di visione inviata a " + streamerOnlineId);
+            AppendTechLog("[share] watch request sent to " + streamerOnlineId);
 
             for (int i = 0; i < 10; i++)
             {
@@ -934,7 +934,7 @@ public partial class MainWindow : Window
             if (cd is "" or "e30=") // base64 of "{}"
             {
                 _activeShares.Remove(acc);
-                LogActivity(Icons.Share, "ha fermato la condivisione", who: m["onlineId"]?.ToString());
+                LogActivity(Icons.Share, Loc.T("activity.shareStopped"), who: m["onlineId"]?.ToString());
                 if (_watchingAccountId == acc) _ = StopWatchingAsync();
             }
         }
@@ -953,7 +953,7 @@ public partial class MainWindow : Window
         if (_bitmap is not null) StatResValue.Text = $"{_bitmap.PixelWidth} × {_bitmap.PixelHeight}";
         StatServerValue.Text = Palette.ServerLabel(_watchingShareInfo?.SignalingServerAddress);
         if (SessionLog.IsEnabled && _shareStatsTicks++ % 5 == 0)
-            SessionLog.Write("share", $"Flusso ultimo secondo: {frames} frame video, {kbps:0} kbps, {audioPackets} pacchetti audio, qualità={_viewer?.EffectiveLayer}");
+            SessionLog.Write("share", $"Last second: {frames} video frames, {kbps:0} kbps, {audioPackets} audio packets, layer={_viewer?.EffectiveLayer}");
     }
 
     /// <summary>Button label showing the quality actually received ("Auto · 1080p" or "720p").</summary>
@@ -982,7 +982,7 @@ public partial class MainWindow : Window
 
         var auto = new MenuItem
         {
-            Header = Loc.IsItalian ? "Auto (in base alla rete)" : "Auto (network-based)",
+            Header = Loc.T("quality.auto"),
             IsCheckable = true,
             IsChecked = _preferredLayer is null,
         };
@@ -994,7 +994,7 @@ public partial class MainWindow : Window
             var tags = new List<string>();
             if (p == profiles[^1]) tags.Add("max");
             if (p == profiles[0]) tags.Add("min");
-            if (p.LayerId == effective) tags.Add(Loc.IsItalian ? "in uso" : "in use");
+            if (p.LayerId == effective) tags.Add(Loc.T("quality.inUse"));
             var header = p.Label + "  ·  " + p.Fps + " fps  ·  "
                          + (p.BitrateKbps / 1000.0).ToString("0.#") + " Mbps"
                          + (tags.Count > 0 ? "   (" + string.Join(", ", tags) + ")" : "");
@@ -1011,7 +1011,7 @@ public partial class MainWindow : Window
     private async Task ChangeQualityAsync(string? layer)
     {
         if (layer == _preferredLayer) return;
-        SessionLog.Write("share", $"Qualità richiesta: {layer ?? "Auto"}");
+        SessionLog.Write("share", $"Requested quality: {layer ?? "Auto"}");
         _preferredLayer = layer;
         UpdateQualityButtonText();
         if (_watchingAccountId is null || _watchingShareInfo is null || _watchingPartyId is null) return;
@@ -1074,7 +1074,7 @@ public partial class MainWindow : Window
     {
         if (_shareAudio is null) return;
         _shareAudio.Muted = !_shareAudio.Muted;
-        SessionLog.Write("share", $"Audio della condivisione muto={_shareAudio.Muted}");
+        SessionLog.Write("share", $"Share audio muted={_shareAudio.Muted}");
         UpdateStreamMuteIcon();
     }
 
@@ -1082,7 +1082,7 @@ public partial class MainWindow : Window
     {
         var muted = _shareAudio?.Muted == true || VolumeSlider.Value <= 0;
         StreamMuteIcon.Opacity = muted ? 0.45 : 1;
-        StreamMuteButton.ToolTip = muted ? (Loc.IsItalian ? "Audio disattivato" : "Muted") : "Volume";
+        StreamMuteButton.ToolTip = Loc.T(muted ? "video.muted" : "video.volume");
     }
 
     private async Task PlayFileAsync(string path)
@@ -1178,12 +1178,12 @@ public partial class MainWindow : Window
         _fullscreen.SetSource(_bitmap);
         _fullscreen.Closed += (_, _) =>
         {
-            SessionLog.Write("share", "Uscita da schermo intero");
+            SessionLog.Write("share", "Left fullscreen");
             _fullscreen = null;
             Activate();
         };
         _fullscreen.Show();
-        SessionLog.Write("share", "Schermo intero aperto");
+        SessionLog.Write("share", "Fullscreen opened");
     }
 
     private void Window_KeyDown(object sender, KeyEventArgs e)
@@ -1296,7 +1296,7 @@ public partial class MainWindow : Window
 
     private async void Window_Closing(object? sender, CancelEventArgs e)
     {
-        SessionLog.Write("app", "Chiusura finestra richiesta");
+        SessionLog.Write("app", "Window close requested");
         if (_volumeSaveTimer.IsEnabled) SaveStreamVolume();
         await StopVoiceAsync(quiet: true);
         await StopWatchingAsync();

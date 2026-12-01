@@ -23,7 +23,7 @@ if (Environment.GetEnvironmentVariable("PSAPP_SIPLOG") == "1")
 
 if (args.Length == 0)
 {
-    Console.WriteLine("Comandi: login <NPSSO> | refresh | whoami | friends");
+    Console.WriteLine("Commands: login <NPSSO> | refresh | whoami | friends");
     return 0;
 }
 
@@ -32,7 +32,7 @@ try
     switch (args[0].ToLowerInvariant())
     {
         case "login":
-            if (args.Length < 2) { Console.Error.WriteLine("Serve l'NPSSO: psapp login <NPSSO>"); return 1; }
+            if (args.Length < 2) { Console.Error.WriteLine("NPSSO required: psapp login <NPSSO>"); return 1; }
             await LoginAsync(args[1]);
             break;
         case "refresh":
@@ -48,12 +48,12 @@ try
             await WatchLiveAsync(args.Length > 1 && int.TryParse(args[1], out var wl) ? wl : 20);
             break;
         case "party":
-            if (args.Length < 2) { Console.Error.WriteLine("Uso: psapp party <partySessionId>"); return 1; }
+            if (args.Length < 2) { Console.Error.WriteLine("Usage: psapp party <partySessionId>"); return 1; }
             await PartyAsync(args[1]);
             break;
         case "watch":
             // psapp watch <partySessionId> [seconds] [--broadcast-file file.json]
-            if (args.Length < 2) { Console.Error.WriteLine("Uso: psapp watch <partySessionId> [secondi] [--broadcast-file f.json]"); return 1; }
+            if (args.Length < 2) { Console.Error.WriteLine("Usage: psapp watch <partySessionId> [seconds] [--broadcast-file f.json]"); return 1; }
             var secs = args.Length > 2 && int.TryParse(args[2], out var s0) ? s0 : 20;
             var bf = Array.IndexOf(args, "--broadcast-file") is var bi and >= 0 && bi + 1 < args.Length ? args[bi + 1] : null;
             await WatchAsync(args[1], secs, bf);
@@ -66,11 +66,11 @@ try
             break;
         case "create-party":
             // psapp create-party <friend accountId>: creates a private party and invites the friend
-            if (args.Length < 2) { Console.Error.WriteLine("Uso: psapp create-party <accountId>"); return 1; }
+            if (args.Length < 2) { Console.Error.WriteLine("Usage: psapp create-party <accountId>"); return 1; }
             {
                 var pc = new PartySessionClient(LoadTokens().AccessToken);
-                try { Console.WriteLine("party creato: " + await pc.CreatePrivatePartyAsync(args[1])); }
-                finally { Console.WriteLine("risposta: " + pc.LastCreateResponse); }
+                try { Console.WriteLine("party created: " + await pc.CreatePrivatePartyAsync(args[1])); }
+                finally { Console.WriteLine("response: " + pc.LastCreateResponse); }
             }
             break;
         case "voice-test":
@@ -79,7 +79,7 @@ try
             break;
         case "voice":
             // psapp voice <partySessionId> [seconds]: joins the party voice chat
-            if (args.Length < 2) { Console.Error.WriteLine("Uso: psapp voice <partySessionId> [secondi]"); return 1; }
+            if (args.Length < 2) { Console.Error.WriteLine("Usage: psapp voice <partySessionId> [seconds]"); return 1; }
             await VoiceAsync(args[1], args.Length > 2 && int.TryParse(args[2], out var vsec) ? vsec : 60);
             break;
         case "p2p-offer-test":
@@ -110,18 +110,18 @@ try
             break;
         case "decode-test":
             // psapp decode-test <file.h264>: offline test of the decoder and SPS parser (counts decoded frames)
-            if (args.Length < 2) { Console.Error.WriteLine("Uso: psapp decode-test <file.h264>"); return 1; }
+            if (args.Length < 2) { Console.Error.WriteLine("Usage: psapp decode-test <file.h264>"); return 1; }
             await DecodeTestAsync(args[1]);
             break;
         default:
-            Console.Error.WriteLine($"Comando sconosciuto: {args[0]}");
+            Console.Error.WriteLine($"Unknown command: {args[0]}");
             return 1;
     }
     return 0;
 }
 catch (Exception ex)
 {
-    Console.Error.WriteLine($"ERRORE: {ex.Message}");
+    Console.Error.WriteLine($"ERROR: {ex.Message}");
     return 1;
 }
 
@@ -130,9 +130,9 @@ async Task LoginAsync(string npsso)
     var auth = new PsnAuth(null, LoadOrCreateDuid());
     var tokens = await auth.LoginWithNpssoAsync(npsso);
     SaveTokens(tokens);
-    Console.WriteLine("Login OK. Token salvati in secrets/tokens.json");
-    Console.WriteLine($"  access token scade:  {tokens.AccessTokenExpiry:u}");
-    Console.WriteLine($"  refresh token scade: {tokens.RefreshTokenExpiry:u}");
+    Console.WriteLine("Login OK. Tokens saved to secrets/tokens.json");
+    Console.WriteLine($"  access token expires:  {tokens.AccessTokenExpiry:u}");
+    Console.WriteLine($"  refresh token expires: {tokens.RefreshTokenExpiry:u}");
 }
 
 async Task RefreshAsync()
@@ -141,7 +141,7 @@ async Task RefreshAsync()
     var auth = new PsnAuth(null, LoadOrCreateDuid());
     var fresh =await auth.RefreshAsync(tokens.RefreshToken);
     SaveTokens(fresh);
-    Console.WriteLine($"Refresh OK. Nuovo access token fino a {fresh.AccessTokenExpiry:u}");
+    Console.WriteLine($"Refresh OK. New access token valid until {fresh.AccessTokenExpiry:u}");
 }
 
 async Task WhoAmIAsync()
@@ -156,11 +156,11 @@ async Task FriendsAsync()
     var friends = await new FriendsService(LoadTokens().AccessToken).GetFriendsAsync();
     foreach (var f in friends)
         Console.WriteLine($"{(f.IsOnline ? "*" : " ")} {f.OnlineId,-20} {f.OnlineStatus,-8} {f.Platform} {f.AccountId}");
-    Console.WriteLine($"{friends.Count} amici");
+    Console.WriteLine($"{friends.Count} friends");
     var parties = await new PartySessionClient(LoadTokens().AccessToken).GetMyPartiesAsync();
-    Console.WriteLine($"{parties.Count} party attivi");
+    Console.WriteLine($"{parties.Count} active parties");
     foreach (var p in parties)
-        Console.WriteLine($"  {p.SessionId} membri: {string.Join(", ", p.Members)}{(p.Share is null ? "" : "  [CONDIVISIONE ATTIVA]")}");
+        Console.WriteLine($"  {p.SessionId} members: {string.Join(", ", p.Members)}{(p.Share is null ? "" : "  [ACTIVE SHARE]")}");
 }
 
 async Task PushAsync(int seconds)
@@ -177,10 +177,10 @@ async Task PushAsync(int seconds)
         Console.WriteLine($"[push] {n["dataType"] ?? n["method"]}");
         var share = PsApp.Core.Push.SessionPush.TryGetActiveShare(n);
         if (share is not null)
-            Console.WriteLine($"[push] >>> CONDIVISIONE ATTIVA di {share.StreamerOnlineId} sfu={share.Broadcast.SfuID} party={share.PartySessionId}");
+            Console.WriteLine($"[push] >>> ACTIVE SHARE by {share.StreamerOnlineId} sfu={share.Broadcast.SfuID} party={share.PartySessionId}");
     };
     await push.ConnectAsync(tokens.AccessToken);
-    Console.WriteLine($"In ascolto per {seconds}s (messaggi grezzi in out/push.log)...");
+    Console.WriteLine($"Listening for {seconds}s (raw messages in out/push.log)...");
     await Task.Delay(TimeSpan.FromSeconds(seconds));
 }
 
@@ -196,14 +196,14 @@ async Task WatchLiveAsync(int seconds)
         if (share is not null) found.TrySetResult(share);
     };
     await push.ConnectAsync(tokens.AccessToken);
-    Console.WriteLine("In attesa che una condivisione parta (riavviala dalla PS5)...");
+    Console.WriteLine("Waiting for a share to start (restart it from the PS5)...");
     var share = await found.Task.WaitAsync(TimeSpan.FromMinutes(3));
-    Console.WriteLine($"Condivisione di {share.StreamerOnlineId}, party {share.PartySessionId}");
+    Console.WriteLine($"Share by {share.StreamerOnlineId}, party {share.PartySessionId}");
 
     var shareApi = new PsApp.Core.ShareScreen.ShareScreenApi();
     var viewerId = await shareApi.GetViewerSessionIdAsync();
     var data = await shareApi.AuthorizeViewAsync(share.Broadcast, share.PartySessionId, viewerId, tokens.AccessToken);
-    Console.WriteLine($"authorize OK, sessionData {data.Length} caratteri");
+    Console.WriteLine($"authorize OK, sessionData {data.Length} chars");
 
     var outDir = Path.Combine(FindRepoRoot(), "out");
     Directory.CreateDirectory(outDir);
@@ -219,9 +219,9 @@ async Task WatchLiveAsync(int seconds)
     viewer.VideoFrame += (f, ts) => { lock (video) video.Write(f); Interlocked.Increment(ref frames); };
     viewer.AudioPacket += (pl, ts) => Interlocked.Increment(ref audio);
     await viewer.StartAsync();
-    Console.WriteLine($"Ricezione per {seconds}s...");
+    Console.WriteLine($"Receiving for {seconds}s...");
     await Task.Delay(TimeSpan.FromSeconds(seconds));
-    Console.WriteLine($"Fine: {frames} frame video, {audio} pacchetti audio. Video: out/video.h264");
+    Console.WriteLine($"Done: {frames} video frames, {audio} audio packets. Video: out/video.h264");
 }
 
 async Task PartyAsync(string partyId)
@@ -230,11 +230,11 @@ async Task PartyAsync(string partyId)
     var raw = await client.GetSessionRawAsync(partyId);
     var path = Path.Combine(FindRepoRoot(), "secrets", "party.json");
     File.WriteAllText(path, raw);
-    Console.WriteLine($"Sessione salvata in {path} ({raw.Length} byte)");
+    Console.WriteLine($"Session saved to {path} ({raw.Length} bytes)");
     var info = PsApp.Core.Api.PartySessionClient.FindBroadcastInfo(raw);
     Console.WriteLine(info is null
-        ? "broadcastInfo NON trovato nella sessione (nessuno sta condividendo, o formato diverso: guarda party.json)"
-        : $"broadcastInfo trovato: sfu={info.SfuID} signaling={info.SignalingServerAddress}:{info.SignalingServerPort}");
+        ? "broadcastInfo NOT found in the session (nobody is sharing, or the format changed: see party.json)"
+        : $"broadcastInfo found: sfu={info.SfuID} signaling={info.SignalingServerAddress}:{info.SignalingServerPort}");
 }
 
 async Task WatchAsync(string partyId, int seconds, string? broadcastFile)
@@ -244,21 +244,21 @@ async Task WatchAsync(string partyId, int seconds, string? broadcastFile)
     if (broadcastFile is not null)
     {
         info = JsonSerializer.Deserialize<PsApp.Core.ShareScreen.BroadcastInfo>(File.ReadAllText(broadcastFile))
-               ?? throw new InvalidOperationException("broadcast file illeggibile");
+               ?? throw new InvalidOperationException("unreadable broadcast file");
     }
     else
     {
         var raw = await new PsApp.Core.Api.PartySessionClient(tokens.AccessToken).GetSessionRawAsync(partyId);
         File.WriteAllText(Path.Combine(FindRepoRoot(), "secrets", "party.json"), raw);
         info = PsApp.Core.Api.PartySessionClient.FindBroadcastInfo(raw)
-               ?? throw new InvalidOperationException("Nessuna condivisione attiva trovata nel party (vedi secrets/party.json)");
+               ?? throw new InvalidOperationException("No active share found in the party (see secrets/party.json)");
     }
 
     var shareApi = new PsApp.Core.ShareScreen.ShareScreenApi();
     var viewerId = await shareApi.GetViewerSessionIdAsync();
     Console.WriteLine($"viewer sessionId = {viewerId}");
     var data = await shareApi.AuthorizeViewAsync(info, partyId, viewerId, tokens.AccessToken);
-    Console.WriteLine($"authorize OK, sessionData ricevuto ({data.Length} caratteri)");
+    Console.WriteLine($"authorize OK, sessionData received ({data.Length} chars)");
 
     var outDir = Path.Combine(FindRepoRoot(), "out");
     Directory.CreateDirectory(outDir);
@@ -275,20 +275,20 @@ async Task WatchAsync(string partyId, int seconds, string? broadcastFile)
     viewer.AudioPacket += (pl, ts) => Interlocked.Increment(ref audio);
 
     await viewer.StartAsync();
-    Console.WriteLine($"In ascolto per {seconds}s...");
+    Console.WriteLine($"Listening for {seconds}s...");
     await Task.Delay(TimeSpan.FromSeconds(seconds));
-    Console.WriteLine($"Fine: {frames} frame video, {audio} pacchetti audio. Video in out/video.h264 (ffplay out/video.h264)");
+    Console.WriteLine($"Done: {frames} video frames, {audio} audio packets. Video in out/video.h264 (ffplay out/video.h264)");
 }
 
 async Task SelfTestSdpAsync(string remoteSdpPath)
 {
     var remote = File.ReadAllText(remoteSdpPath);
     var (offer, result) = await PsApp.Core.ShareScreen.ShareScreenViewer.SelfTestSdpAsync(remote);
-    Console.WriteLine("=== OFFER generata (m-line e codec) ===");
+    Console.WriteLine("=== Generated OFFER (m-lines and codecs) ===");
     foreach (var l in offer.Replace("\r\n", "\n").Split('\n'))
         if (l.StartsWith("m=") || l.StartsWith("a=rtpmap") || l.StartsWith("a=mid") || l.StartsWith("a=setup") || l.Contains("recvonly"))
             Console.WriteLine("  " + l);
-    Console.WriteLine($"=== setRemoteDescription(SDP server catturato) -> {result} ===");
+    Console.WriteLine($"=== setRemoteDescription(captured server SDP) -> {result} ===");
 }
 
 async Task VoiceTestAsync(int seconds)
@@ -299,7 +299,7 @@ async Task VoiceTestAsync(int seconds)
     try
     {
         var peer = await bridgeApi.AddPeerAsync(bridge);
-        Console.WriteLine($"peer {peer.PeerId}, offer {peer.OfferSdp.Length} caratteri");
+        Console.WriteLine($"peer {peer.PeerId}, offer {peer.OfferSdp.Length} chars");
 
         var pc = new SIPSorcery.Net.RTCPeerConnection(new SIPSorcery.Net.RTCConfiguration { X_UseRsaForDtlsCertificate = Environment.GetEnvironmentVariable("PSAPP_VOICE_ECDSA") != "1" });
         var audio = new SIPSorcery.Net.MediaStreamTrack(
@@ -309,10 +309,10 @@ async Task VoiceTestAsync(int seconds)
             },
             SIPSorcery.Net.MediaStreamStatusEnum.SendRecv);
         if (Environment.GetEnvironmentVariable("PSAPP_VOICE_MIXED") == "1")
-            Console.WriteLine("certificato client ECDSA: " + PsApp.Core.Voice.DtlsTweaks.UseEcdsaClientCertificate(pc));
+            Console.WriteLine("ECDSA client certificate: " + PsApp.Core.Voice.DtlsTweaks.UseEcdsaClientCertificate(pc));
         pc.addTrack(audio);
         pc.oniceconnectionstatechange += st => Console.WriteLine("ICE: " + st);
-        pc.onconnectionstatechange += st => Console.WriteLine("connessione: " + st);
+        pc.onconnectionstatechange += st => Console.WriteLine("connection: " + st);
         pc.ondatachannel += dc =>
         {
             Console.WriteLine($"data channel '{dc.label}'");
@@ -325,21 +325,21 @@ async Task VoiceTestAsync(int seconds)
         var rc = pc.setRemoteDescription(new SIPSorcery.Net.RTCSessionDescriptionInit { type = SIPSorcery.Net.RTCSdpType.offer, sdp = offer });
         Console.WriteLine("setRemoteDescription: " + rc);
         if (Environment.GetEnvironmentVariable("PSAPP_VOICE_MIXED") == "1")
-            Console.WriteLine("client DTLS misto: " + PsApp.Core.Voice.DtlsTweaks.UseMixedClient(pc));
+            Console.WriteLine("mixed DTLS client: " + PsApp.Core.Voice.DtlsTweaks.UseMixedClient(pc));
         if (Environment.GetEnvironmentVariable("PSAPP_VOICE_HASH") is { } h && short.TryParse(h, out var hash))
-            Console.WriteLine($"hash certificato client {hash}: " + PsApp.Core.Voice.DtlsTweaks.SetClientCertificateHash(pc, hash, short.TryParse(Environment.GetEnvironmentVariable("PSAPP_VOICE_SIG"), out var sg) ? sg : (short)1));
+            Console.WriteLine($"client certificate hash {hash}: " + PsApp.Core.Voice.DtlsTweaks.SetClientCertificateHash(pc, hash, short.TryParse(Environment.GetEnvironmentVariable("PSAPP_VOICE_SIG"), out var sg) ? sg : (short)1));
         var answer = pc.createAnswer(null);
         await pc.setLocalDescription(answer);
         File.WriteAllText(Path.Combine(FindRepoRoot(), "out", "voice_answer.sdp"), answer.sdp);
         await bridgeApi.SendAnswerAsync(bridge, peer.PeerId, answer.sdp);
-        Console.WriteLine("answer inviata, attendo...");
+        Console.WriteLine("answer sent, waiting...");
         await Task.Delay(TimeSpan.FromSeconds(seconds));
-        Console.WriteLine($"stato finale: {pc.connectionState}, RTP ricevuti: {rtp}");
-        pc.Close("fine test");
+        Console.WriteLine($"final state: {pc.connectionState}, RTP received: {rtp}");
+        pc.Close("test done");
     }
     finally
     {
-        try { await bridgeApi.DeleteBridgeAsync(bridge); Console.WriteLine("bridge eliminato"); } catch (Exception ex) { Console.WriteLine("delete: " + ex.Message); }
+        try { await bridgeApi.DeleteBridgeAsync(bridge); Console.WriteLine("bridge deleted"); } catch (Exception ex) { Console.WriteLine("delete: " + ex.Message); }
     }
 }
 
@@ -347,18 +347,18 @@ async Task VoiceAsync(string partyId, int seconds)
 {
     var tokens = LoadTokens();
     await using var voice = new PsApp.Core.Voice.PartyVoice(partyId, tokens.AccessToken);
-    voice.Log += m => Console.WriteLine("[voce] " + m);
+    voice.Log += m => Console.WriteLine("[voice] " + m);
     float lastMic = 0;
     voice.MicLevel += l => lastMic = l;
     var talking = new System.Collections.Concurrent.ConcurrentDictionary<uint, float>();
     voice.RemoteLevel += (ssrc, l) => talking[ssrc] = l;
     await voice.StartAsync();
-    Console.WriteLine($"In voce per {seconds}s (bridge {voice.BridgeId}, peer {voice.PeerId}). Parla nel microfono.");
+    Console.WriteLine($"In voice for {seconds}s (bridge {voice.BridgeId}, peer {voice.PeerId}). Speak into the mic.");
     for (int i = 0; i < seconds; i++)
     {
         await Task.Delay(1000);
         var others = string.Join(" ", talking.Select(kv => $"{kv.Key % 10000}:{kv.Value:0.00}"));
-        Console.WriteLine($"  mic {lastMic:0.00}  voci {(others.Length == 0 ? "-" : others)}");
+        Console.WriteLine($"  mic {lastMic:0.00}  voices {(others.Length == 0 ? "-" : others)}");
         talking.Clear();
     }
 }
@@ -373,9 +373,9 @@ async Task VoiceLoopbackAsync(int seconds)
         audio.OnRemotePacket(1, opus); // loop back through the same chain used for audio received from the bridge
     };
     audio.Start();
-    Console.WriteLine($"Loopback per {seconds}s: dovresti sentire la tua voce con un leggero ritardo...");
+    Console.WriteLine($"Loopback for {seconds}s: you should hear your voice with a slight delay...");
     await Task.Delay(TimeSpan.FromSeconds(seconds));
-    Console.WriteLine($"Frame Opus: {frames} ({(frames == 0 ? 0 : bytes / frames)} byte medi, ~{bytes * 8 / Math.Max(seconds, 1) / 1000} kbps)");
+    Console.WriteLine($"Frame Opus: {frames} ({(frames == 0 ? 0 : bytes / frames)} bytes avg, ~{bytes * 8 / Math.Max(seconds, 1) / 1000} kbps)");
 }
 
 void VoiceSdpTest(string offerPath)
@@ -397,7 +397,7 @@ void VoiceSdpTest(string offerPath)
     lines = lines.Select(l => l.StartsWith("a=group:BUNDLE") ? "a=group:BUNDLE 0 1 2" : l).ToList();
     var twoVoices = string.Join(CrLf, lines) + CrLf;
 
-    foreach (var (name, sdp) in new[] { ("offer reale (1 audio)", offer), ("offer con voce remota (2 audio)", twoVoices) })
+    foreach (var (name, sdp) in new[] { ("real offer (1 audio)", offer), ("offer with remote voice (2 audio)", twoVoices) })
     {
         var pc = new SIPSorcery.Net.RTCPeerConnection(new SIPSorcery.Net.RTCConfiguration { X_UseRsaForDtlsCertificate = true, X_UseRtpFeedbackProfile = true });
         PsApp.Core.Voice.DtlsTweaks.UseEcdsaClientCertificate(pc);
@@ -409,7 +409,7 @@ void VoiceSdpTest(string offerPath)
         var rc = pc.setRemoteDescription(new SIPSorcery.Net.RTCSessionDescriptionInit { type = SIPSorcery.Net.RTCSdpType.offer, sdp = sdp });
         var mixed = PsApp.Core.Voice.DtlsTweaks.UseMixedClient(pc);
         var answer = pc.createAnswer(null);
-        Console.WriteLine($"=== {name}: setRemoteDescription {rc}, client misto {mixed}, stream audio {pc.AudioStreamList.Count}");
+        Console.WriteLine($"=== {name}: setRemoteDescription {rc}, mixed client {mixed}, audio streams {pc.AudioStreamList.Count}");
         foreach (var l in answer.sdp.Replace(CrLf, "\n").Split('\n'))
             if (l.StartsWith("m=") || l.StartsWith("a=mid") || l is "a=sendrecv" or "a=sendonly" or "a=recvonly" or "a=inactive" || l.StartsWith("a=group") || l.StartsWith("a=fingerprint") || l.StartsWith("a=setup") || l.StartsWith("a=extmap"))
                 Console.WriteLine("  " + l);
@@ -442,9 +442,9 @@ async Task DecodeTestAsync(string file)
         }
         if (i < nals.Count && nals[i].Type is 1 or 5) hasSlice = true;
     }
-    Console.WriteLine($"Inviati {fed} access unit, attendo il decode...");
+    Console.WriteLine($"Sent {fed} access units, waiting for decode...");
     for (int i = 0; i < 100 && frames < fed; i++) await Task.Delay(100);
-    Console.WriteLine($"Frame decodificati: {frames} ({w}x{h})");
+    Console.WriteLine($"Decoded frames: {frames} ({w}x{h})");
 }
 
 string LoadOrCreateDuid()
@@ -470,9 +470,9 @@ void SaveTokens(PsnTokens t)
 PsnTokens LoadTokens()
 {
     if (!File.Exists(tokensPath))
-        throw new InvalidOperationException("Nessun token salvato. Esegui prima: psapp login <NPSSO>");
+        throw new InvalidOperationException("No saved tokens. Run first: psapp login <NPSSO>");
     return JsonSerializer.Deserialize<PsnTokens>(File.ReadAllText(tokensPath))
-           ?? throw new InvalidOperationException("tokens.json illeggibile.");
+           ?? throw new InvalidOperationException("tokens.json is unreadable.");
 }
 
 static string FindRepoRoot()

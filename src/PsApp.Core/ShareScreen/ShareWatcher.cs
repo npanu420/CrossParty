@@ -18,7 +18,7 @@ public static class ShareWatcher
         var viewerId = await api.GetViewerSessionIdAsync(ct);
         log?.Invoke($"viewer sessionId = {viewerId}");
         var data = await api.AuthorizeViewAsync(info, partySessionId, viewerId, accessToken, ct);
-        log?.Invoke($"authorize OK (sessionData {data.Length} caratteri)");
+        log?.Invoke($"authorize OK (sessionData {data.Length} chars)");
 
         var p = new ViewerParameters(info.SignalingServerAddress, int.Parse(info.SignalingServerPort),
             data, info.SfuID, info.SessionID, viewerId, preferredLayer);
@@ -51,10 +51,10 @@ public static class ShareWatcher
             if (File.Exists(fallback))
             {
                 info = System.Text.Json.JsonSerializer.Deserialize<BroadcastInfo>(File.ReadAllText(fallback));
-                log?.Invoke("broadcastInfo non nel party: uso quello catturato in secrets/broadcast_live.json (temporaneo)");
+                log?.Invoke("broadcastInfo not in party: using the one captured in secrets/broadcast_live.json (temporary)");
             }
         }
-        if (info is null) throw new InvalidOperationException("Nessuna condivisione attiva trovata in questo party.");
+        if (info is null) throw new InvalidOperationException("No active share found in this party.");
         return await StartAsync(info, partySessionId, accessToken, configure, log, ct);
     }
 }

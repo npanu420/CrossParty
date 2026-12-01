@@ -65,7 +65,7 @@ public sealed partial class SonyLoginWindow : Window
         catch (Exception ex) when (!_closed)
         {
             LoadingText.Text = Loc.T("login.webViewUnavailable");
-            SessionLog.Write("accesso", "WebView2: " + ex.GetType().Name);
+            SessionLog.Write("login", "WebView2: " + ex.GetType().Name);
         }
         catch (Exception) when (_closed) { }
     }
@@ -104,7 +104,7 @@ public sealed partial class SonyLoginWindow : Window
         catch (Exception ex)
         {
             if (_closed) return;
-            SessionLog.Write("accesso", "Verifica sessione Sony: " + ex.GetType().Name);
+            SessionLog.Write("login", "Sony session check: " + ex.GetType().Name);
             ShowStatus(ex is PsnAuthException ? "login.sessionNotFound" : "login.verifyFailed");
         }
         finally

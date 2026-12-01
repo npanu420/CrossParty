@@ -112,7 +112,7 @@ public sealed class ProtooClient : IAsyncDisposable
         if (isResponse && _pending.TryGetValue(id, out var tcs))
         {
             if (msg["ok"]?.GetValue<bool>() == false)
-                tcs.TrySetException(new InvalidOperationException("Errore dal server: " + text));
+                tcs.TrySetException(new InvalidOperationException("Server error: " + text));
             else
                 tcs.TrySetResult(msg);
             return;

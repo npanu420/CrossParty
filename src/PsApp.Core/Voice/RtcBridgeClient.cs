@@ -51,7 +51,7 @@ public sealed class RtcBridgeClient
     public async Task<BridgeInfo> CreateBridgeAsync(CancellationToken ct = default)
     {
         var b = (await SendAsync(HttpMethod.Post, "/v1/bridges", new JsonObject(), null, ct))["bridge"]
-                ?? throw new InvalidOperationException("risposta senza bridge");
+                ?? throw new InvalidOperationException("response without bridge");
         return new BridgeInfo(b["bridgeId"]!.ToString(), b["bridgeToken"]!.ToString(), b["bridgeHostingType"]?.ToString());
     }
 
@@ -59,7 +59,7 @@ public sealed class RtcBridgeClient
     {
         var r = await SendAsync(HttpMethod.Post,
             $"/v1/bridges/{bridge.BridgeId}/peers?allow_duid_duplication=false&g=2", MediaTypes(), bridge.BridgeToken, ct);
-        return ParsePeer(r["peer"] ?? throw new InvalidOperationException("risposta senza peer"));
+        return ParsePeer(r["peer"] ?? throw new InvalidOperationException("response without peer"));
     }
 
     /// <summary>Requests a new offer (e.g. when other members join the bridge).</summary>
@@ -105,7 +105,7 @@ public sealed class RtcBridgeClient
         var offer = p["offer"];
         return new BridgePeer(
             p["peerId"]?.ToString() ?? offer?["mids"]?[0]?["peerId"]?.ToString() ?? "",
-            offer?["sdp"]?.ToString() ?? throw new InvalidOperationException("offer senza sdp"),
+            offer?["sdp"]?.ToString() ?? throw new InvalidOperationException("offer without sdp"),
             offer?["mids"] as JsonArray);
     }
 

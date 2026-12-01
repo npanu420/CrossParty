@@ -12,12 +12,12 @@ public partial class App : Application
         if (Array.Exists(e.Args, arg => arg == "--session-log"))
         {
             if (SessionLog.Start() is null)
-                MessageBox.Show("Impossibile aprire il log della sessione.", "CrossParty");
-            DispatcherUnhandledException += (_, args) => SessionLog.Write("errore WPF", args.Exception.ToString());
+                MessageBox.Show(Loc.T("app.sessionLogFailed"), "CrossParty");
+            DispatcherUnhandledException += (_, args) => SessionLog.Write("WPF error", args.Exception.ToString());
             AppDomain.CurrentDomain.UnhandledException += (_, args) =>
-                SessionLog.Write("errore processo", args.ExceptionObject.ToString() ?? "");
+                SessionLog.Write("process error", args.ExceptionObject.ToString() ?? "");
             TaskScheduler.UnobservedTaskException += (_, args) =>
-                SessionLog.Write("errore task", args.Exception.ToString());
+                SessionLog.Write("task error", args.Exception.ToString());
         }
         base.OnStartup(e);
     }
@@ -36,7 +36,7 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
-        SessionLog.Write("app", $"Uscita codice={e.ApplicationExitCode}");
+        SessionLog.Write("app", $"Exit code={e.ApplicationExitCode}");
         SessionLog.Stop();
         base.OnExit(e);
     }

@@ -35,7 +35,7 @@ public sealed class PartySessionClient
 
         var mine = await GetMyPartiesAsync(ct);
         return mine.FirstOrDefault(p => p.SessionId == partySessionId)?.Raw
-               ?? throw new InvalidOperationException("Party non trovato tra i tuoi party (devi esserne membro).");
+               ?? throw new InvalidOperationException("Party not found among your parties (you must be a member).");
     }
 
     /// <summary>GET /v2/users/me/partySessions, then the details of each party.</summary>
@@ -107,12 +107,12 @@ public sealed class PartySessionClient
         var text = await resp.Content.ReadAsStringAsync(ct);
         LastCreateResponse = text;
         if (!resp.IsSuccessStatusCode)
-            throw new HttpRequestException($"creazione party -> {(int)resp.StatusCode}: {text}");
+            throw new HttpRequestException($"create party -> {(int)resp.StatusCode}: {text}");
 
         var root = JsonNode.Parse(text);
         var sessionId = (root?["v2PartySessions"] as JsonArray)?.FirstOrDefault()?["sessionId"]?.ToString()
                         ?? root?["sessionId"]?.ToString()
-                        ?? throw new InvalidOperationException("sessionId assente nella risposta: " + text);
+                        ?? throw new InvalidOperationException("sessionId missing from response: " + text);
         await InviteAsync(sessionId, [inviteeAccountId], ct);
         return sessionId;
     }
@@ -151,7 +151,7 @@ public sealed class PartySessionClient
         using var resp = await _http.SendAsync(req, ct);
         var text = await resp.Content.ReadAsStringAsync(ct);
         if (!resp.IsSuccessStatusCode)
-            throw new HttpRequestException($"registrazione bridge -> {(int)resp.StatusCode}: {text}");
+            throw new HttpRequestException($"register bridge -> {(int)resp.StatusCode}: {text}");
         return text;
     }
 
@@ -287,7 +287,7 @@ public sealed class PartySessionClient
     {
         using var resp = await _http.DeleteAsync($"{BaseUrl}/v2/partySessions/{partySessionId}/members/me", ct);
         if (!resp.IsSuccessStatusCode)
-            throw new HttpRequestException($"uscita dal party -> {(int)resp.StatusCode}: {await resp.Content.ReadAsStringAsync(ct)}");
+            throw new HttpRequestException($"leave party -> {(int)resp.StatusCode}: {await resp.Content.ReadAsStringAsync(ct)}");
     }
 
     /// <summary>Last raw response of <see cref="GetMyPartiesAsync"/>, kept for diagnostics.</summary>
@@ -311,7 +311,7 @@ public sealed class PartySessionClient
         using var resp = await _http.PostAsync($"{BaseUrl}/v2/partySessions/{partySessionId}/invitations", content, ct);
         var text = await resp.Content.ReadAsStringAsync(ct);
         if (!resp.IsSuccessStatusCode)
-            throw new HttpRequestException($"invito -> {(int)resp.StatusCode}: {text}");
+            throw new HttpRequestException($"invite -> {(int)resp.StatusCode}: {text}");
     }
 
     /// <summary>

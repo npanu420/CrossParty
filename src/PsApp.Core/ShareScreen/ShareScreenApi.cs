@@ -25,7 +25,7 @@ public sealed class ShareScreenApi
     public async Task<string> GetViewerSessionIdAsync(CancellationToken ct = default)
     {
         var json = await _http.GetFromJsonAsync<JsonObject>($"{BaseUrl}/v1/broadcast/sessionId", ct);
-        return json?["sessionId"]?.GetValue<string>() ?? throw new InvalidOperationException("sessionId assente");
+        return json?["sessionId"]?.GetValue<string>() ?? throw new InvalidOperationException("sessionId missing");
     }
 
     /// <summary>
@@ -53,6 +53,6 @@ public sealed class ShareScreenApi
             throw new HttpRequestException($"authorize/view -> {(int)resp.StatusCode}: {text}");
         var node = JsonNode.Parse(text);
         return node?["sessionData"]?.GetValue<string>()
-               ?? throw new InvalidOperationException("sessionData assente: " + text);
+               ?? throw new InvalidOperationException("sessionData missing: " + text);
     }
 }

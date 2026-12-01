@@ -99,21 +99,21 @@ public sealed class PsnAuth
         {
             var body = await resp.Content.ReadAsStringAsync(ct);
             throw new PsnAuthException(
-                $"NPSSO non valido o scaduto (atteso 302, ricevuto {(int)resp.StatusCode}). " +
-                $"Rigenera l'NPSSO dal login web Sony. Corpo: {Truncate(body, 300)}");
+                $"NPSSO invalid or expired (expected 302, got {(int)resp.StatusCode}). " +
+                $"Get a new NPSSO from the Sony web login. Body: {Truncate(body, 300)}");
         }
 
         var location = resp.Headers.Location?.ToString() ?? "";
         // Location: com.scee.psxandroid.scecompcall://redirect/?code=v3....&cid=...
         // On error: ...?error=invalid_request&error_code=4150&... (for example an invalid duid)
         if (location.Contains("error=", StringComparison.Ordinal))
-            throw new PsnAuthException("Autorizzazione rifiutata da Sony: " + Uri.UnescapeDataString(Truncate(location, 300)));
+            throw new PsnAuthException("Authorization rejected by Sony: " + Uri.UnescapeDataString(Truncate(location, 300)));
         var marker = "code=";
         var idx = location.IndexOf(marker, StringComparison.Ordinal);
         if (idx < 0)
         {
             throw new PsnAuthException(
-                $"Authorization code assente nel redirect. Location: {Truncate(location, 300)}");
+                $"Authorization code missing from redirect. Location: {Truncate(location, 300)}");
         }
         var code = location[(idx + marker.Length)..];
         var amp = code.IndexOf('&');
@@ -173,11 +173,11 @@ public sealed class PsnAuth
         if (!resp.IsSuccessStatusCode)
         {
             throw new PsnAuthException(
-                $"Scambio token fallito ({(int)resp.StatusCode}): {Truncate(json, 400)}");
+                $"Token exchange failed ({(int)resp.StatusCode}): {Truncate(json, 400)}");
         }
 
         var dto = JsonSerializer.Deserialize<TokenResponse>(json)
-                  ?? throw new PsnAuthException("Risposta token vuota.");
+                  ?? throw new PsnAuthException("Empty token response.");
         return new PsnTokens(
             dto.AccessToken,
             dto.RefreshToken,

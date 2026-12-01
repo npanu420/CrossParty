@@ -134,28 +134,28 @@ public sealed class ActivityItemVm(string icon, Brush iconBg, Brush iconFg, stri
     private static Brush Freeze(Color c) { var br = new SolidColorBrush(c); br.Freeze(); return br; }
 
     public static ActivityItemVm PartyCreated(DateTimeOffset when) =>
-        new(Icons.Party, Dim(0x1E, 0x22, 0x33), Dim(0xAE, 0xB7, 0xC9), null, "party creato", when);
+        new(Icons.Party, Dim(0x1E, 0x22, 0x33), Dim(0xAE, 0xB7, 0xC9), null, Loc.T("activity.partyCreated"), when);
 
     public static ActivityItemVm Invited(string who, DateTimeOffset when) =>
-        new(Icons.Invite, Dim(0x1E, 0x22, 0x33), Dim(0xAE, 0xB7, 0xC9), null, $"invito inviato a {who}", when);
+        new(Icons.Invite, Dim(0x1E, 0x22, 0x33), Dim(0xAE, 0xB7, 0xC9), null, Loc.F("activity.invited", who), when);
 
     public static ActivityItemVm MemberJoined(string who, DateTimeOffset when) =>
-        new(Icons.Join, Dim(0x13, 0x30, 0x1F), Dim(0x7B, 0xE3, 0xB0), who, "è entrato nel party", when);
+        new(Icons.Join, Dim(0x13, 0x30, 0x1F), Dim(0x7B, 0xE3, 0xB0), who, Loc.T("activity.memberJoined"), when);
 
     public static ActivityItemVm MemberLeft(string who, DateTimeOffset when) =>
-        new(Icons.Join, Dim(0x30, 0x1E, 0x1E), Dim(0xE3, 0x9B, 0x9B), who, "ha lasciato il party", when);
+        new(Icons.Join, Dim(0x30, 0x1E, 0x1E), Dim(0xE3, 0x9B, 0x9B), who, Loc.T("activity.memberLeft"), when);
 
     public static ActivityItemVm ShareStarted(string who, DateTimeOffset when) =>
-        new(Icons.Share, Dim(0x3A, 0x1C, 0x1A), Dim(0xFF, 0x9B, 0x90), who, "ha iniziato a condividere lo schermo", when);
+        new(Icons.Share, Dim(0x3A, 0x1C, 0x1A), Dim(0xFF, 0x9B, 0x90), who, Loc.T("activity.shareStarted"), when);
 
     public static ActivityItemVm ShareStopped(string who, DateTimeOffset when) =>
-        new(Icons.Share, Dim(0x1E, 0x22, 0x33), Dim(0xAE, 0xB7, 0xC9), who, "ha fermato la condivisione", when);
+        new(Icons.Share, Dim(0x1E, 0x22, 0x33), Dim(0xAE, 0xB7, 0xC9), who, Loc.T("activity.shareStopped"), when);
 
     public static ActivityItemVm QualityChanged(string res, DateTimeOffset when) =>
-        new(Icons.Hd, Dim(0x16, 0x22, 0x3A), Dim(0x8F, 0xB2, 0xFF), null, $"qualità passata a {res}", when);
+        new(Icons.Hd, Dim(0x16, 0x22, 0x3A), Dim(0x8F, 0xB2, 0xFF), null, Loc.F("activity.qualityChanged", res), when);
 
     public static ActivityItemVm Connected(string who, DateTimeOffset when) =>
-        new(Icons.Hd, Dim(0x16, 0x22, 0x3A), Dim(0x8F, 0xB2, 0xFF), who, "video collegato", when);
+        new(Icons.Hd, Dim(0x16, 0x22, 0x3A), Dim(0x8F, 0xB2, 0xFF), who, Loc.T("activity.videoConnected"), when);
 
     public static ActivityItemVm Generic(string text, DateTimeOffset when) =>
         new(Icons.Party, Dim(0x1E, 0x22, 0x33), Dim(0xAE, 0xB7, 0xC9), null, text, when);

@@ -28,7 +28,7 @@ internal static class SessionLog
             {
                 AutoFlush = true,
             };
-            Write("app", $"Avvio PID={Environment.ProcessId}, .NET={Environment.Version}");
+            Write("app", $"Started PID={Environment.ProcessId}, .NET={Environment.Version}");
             return path;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

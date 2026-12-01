@@ -90,10 +90,10 @@ public static class LocalStore
     /// <summary>Returns valid tokens, refreshing and saving them if they expire within 2 minutes.</summary>
     public static async Task<PsnTokens> GetFreshTokensAsync(CancellationToken ct = default)
     {
-        var t = LoadTokens() ?? throw new InvalidOperationException("Nessun token salvato: fai prima il login con l'NPSSO.");
+        var t = LoadTokens() ?? throw new InvalidOperationException("No saved tokens: log in with your NPSSO first.");
         if (t.AccessTokenExpiry > DateTimeOffset.UtcNow.AddMinutes(2)) return t;
         if (t.RefreshTokenExpiry <= DateTimeOffset.UtcNow)
-            throw new InvalidOperationException("Refresh token scaduto: serve un nuovo login con l'NPSSO.");
+            throw new InvalidOperationException("Refresh token expired: log in again with your NPSSO.");
         var fresh = await new PsnAuth(null, LoadOrCreateDuid()).RefreshAsync(t.RefreshToken, ct);
         SaveTokens(fresh);
         return fresh;

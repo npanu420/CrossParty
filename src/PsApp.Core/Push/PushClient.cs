@@ -53,7 +53,7 @@ public sealed class PushClient : IAsyncDisposable
         _ws.Options.SetRequestHeader("X-PSN-OS-VER", "14");
         _ws.Options.KeepAliveInterval = TimeSpan.FromMilliseconds(keepAliveMs);
         await _ws.ConnectAsync(new Uri($"wss://{fqdn}/np/pushNotification"), ct);
-        Log?.Invoke("WebSocket push connesso");
+        Log?.Invoke("push WebSocket connected");
         _loop = Task.Run(ReceiveLoopAsync);
     }
 
@@ -71,7 +71,7 @@ public sealed class PushClient : IAsyncDisposable
                     r = await _ws.ReceiveAsync(buffer, _cts.Token);
                     if (r.MessageType == WebSocketMessageType.Close)
                     {
-                        Log?.Invoke($"chiuso dal server: {r.CloseStatus} {r.CloseStatusDescription}");
+                        Log?.Invoke($"closed by server: {r.CloseStatus} {r.CloseStatusDescription}");
                         return;
                     }
                     ms.Write(buffer, 0, r.Count);
@@ -83,11 +83,11 @@ public sealed class PushClient : IAsyncDisposable
                     var node = JsonNode.Parse(text);
                     if (node is not null) Message?.Invoke(node);
                 }
-                catch (System.Text.Json.JsonException) { Log?.Invoke("messaggio non JSON: " + text); }
+                catch (System.Text.Json.JsonException) { Log?.Invoke("non-JSON message: " + text); }
             }
         }
         catch (OperationCanceledException) { }
-        catch (WebSocketException ex) { Log?.Invoke("errore WebSocket: " + ex.Message); }
+        catch (WebSocketException ex) { Log?.Invoke("WebSocket error: " + ex.Message); }
     }
 
     public async ValueTask DisposeAsync()

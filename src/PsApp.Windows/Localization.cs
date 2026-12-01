@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.IO;
 
 namespace PsApp.Windows;
 
@@ -10,13 +11,33 @@ public enum AppLanguage { System, It, En }
 /// </summary>
 public static class Loc
 {
-    public static AppLanguage Language { get; private set; } = AppLanguage.System;
+    public static AppLanguage Language { get; private set; } = LoadSavedLanguage();
     public static event Action? Changed;
 
     public static void SetLanguage(AppLanguage lang)
     {
         Language = lang;
+        try
+        {
+            var path = PsApp.Core.Auth.LocalStore.SecretsPath("language.txt");
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, lang.ToString());
+        }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
         Changed?.Invoke();
+    }
+
+    private static AppLanguage LoadSavedLanguage()
+    {
+        try
+        {
+            var path = PsApp.Core.Auth.LocalStore.SecretsPath("language.txt");
+            if (File.Exists(path) && Enum.TryParse<AppLanguage>(File.ReadAllText(path).Trim(), out var lang)) return lang;
+        }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
+        return AppLanguage.System;
     }
 
     /// <summary>Effective language. System follows the Windows UI language (Italian for it-*, English otherwise).</summary>
@@ -153,6 +174,26 @@ public static class Loc
         ["settings.streamAudioCapture"] = "Solo cattura · {0}",
         ["settings.streamAudioMissing"] = "L’uscita virtuale scelta non è disponibile",
         ["settings.streamAudioNoDevices"] = "Per Solo cattura serve un’uscita audio virtuale",
+        ["activity.partyCreated"] = "party creato",
+        ["activity.invited"] = "invito inviato a {0}",
+        ["activity.memberJoined"] = "è entrato nel party",
+        ["activity.memberLeft"] = "è uscito dal party",
+        ["activity.partyClosed"] = "il party è stato chiuso",
+        ["activity.shareStarted"] = "ha iniziato a condividere lo schermo",
+        ["activity.shareStopped"] = "ha fermato la condivisione",
+        ["activity.shareDataReceived"] = "dati della condivisione ricevuti",
+        ["activity.qualityChanged"] = "qualità passata a {0}",
+        ["activity.videoConnected"] = "video collegato",
+        ["fullscreen.exitHint"] = "Esc o doppio clic per uscire",
+        ["app.sessionLogFailed"] = "Impossibile aprire il log della sessione.",
+        ["activity.voiceConnected"] = "voce collegata",
+        ["activity.voiceFailed"] = "voce non riuscita",
+        ["activity.voiceClosed"] = "collegamento vocale chiuso",
+        ["activity.quality"] = "qualità: {0}",
+        ["quality.auto"] = "Auto (in base alla rete)",
+        ["quality.inUse"] = "in uso",
+        ["video.muted"] = "Audio disattivato",
+        ["video.volume"] = "Volume",
     };
 
     private static readonly Dictionary<string, string> En = new()
@@ -276,5 +317,25 @@ public static class Loc
         ["settings.streamAudioCapture"] = "Capture only · {0}",
         ["settings.streamAudioMissing"] = "The selected virtual output is unavailable",
         ["settings.streamAudioNoDevices"] = "Capture only requires a virtual audio output",
+        ["activity.partyCreated"] = "party created",
+        ["activity.invited"] = "invite sent to {0}",
+        ["activity.memberJoined"] = "joined the party",
+        ["activity.memberLeft"] = "left the party",
+        ["activity.partyClosed"] = "the party was closed",
+        ["activity.shareStarted"] = "started sharing their screen",
+        ["activity.shareStopped"] = "stopped sharing",
+        ["activity.shareDataReceived"] = "share data received",
+        ["activity.qualityChanged"] = "quality changed to {0}",
+        ["activity.videoConnected"] = "video connected",
+        ["fullscreen.exitHint"] = "Esc or double-click to exit",
+        ["app.sessionLogFailed"] = "Could not open the session log.",
+        ["activity.voiceConnected"] = "voice connected",
+        ["activity.voiceFailed"] = "voice failed",
+        ["activity.voiceClosed"] = "voice connection closed",
+        ["activity.quality"] = "quality: {0}",
+        ["quality.auto"] = "Auto (network-based)",
+        ["quality.inUse"] = "in use",
+        ["video.muted"] = "Muted",
+        ["video.volume"] = "Volume",
     };
 }

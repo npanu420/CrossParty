@@ -75,7 +75,7 @@ public sealed class ShareScreenViewer : IAsyncDisposable
         Log?.Invoke($"WS connect -> {url.Host}:{url.Port}");
         _signaling.Notification += n =>
         {
-            Log?.Invoke("notifica server: " + n["data"]?["method"]);
+            Log?.Invoke("server notification: " + n["data"]?["method"]);
             if (n["data"]?["method"]?.ToString() == "consumerEffectiveProfileChanged" && n["data"]?["profile"]?.ToString() is { } prof)
             {
                 EffectiveLayer = prof;
@@ -93,11 +93,11 @@ public sealed class ShareScreenViewer : IAsyncDisposable
 
         var profile = await _signaling.RequestAsync(_p.SfuId,
             new JsonObject { ["broadcastId"] = broadcastId, ["method"] = "getProfileInfo" }, RequestTimeout, ct);
-        Log?.Invoke("profili: " + profile["data"]?["profiles"]?.ToJsonString());
+        Log?.Invoke("profiles: " + profile["data"]?["profiles"]?.ToJsonString());
         Profiles = ParseProfiles(profile["data"]?["profiles"] as JsonArray);
         var layer = PickLayer(profile["data"]?["profiles"] as JsonArray, _p.PreferredLayer);
         RequestedLayer = layer;
-        Log?.Invoke("profilo richiesto: " + layer);
+        Log?.Invoke("requested profile: " + layer);
 
         var create = Base("createTransport");
         create["initProfile"] = layer;
@@ -105,7 +105,7 @@ public sealed class ShareScreenViewer : IAsyncDisposable
         create["localSDP"] = localSdp;
         create["preferredProfile"] = layer;
         var created = await _signaling.RequestAsync(_p.SfuId, create, RequestTimeout, ct);
-        var transport = created["data"]?.DeepClone() ?? throw new InvalidOperationException("createTransport senza data");
+        var transport = created["data"]?.DeepClone() ?? throw new InvalidOperationException("createTransport without data");
 
         var remote = Base("createRemoteSDPChrome");
         remote["kinds"] = new JsonArray("video", "audio");
@@ -113,14 +113,14 @@ public sealed class ShareScreenViewer : IAsyncDisposable
         remote["transportRemoteParameters"] = transport;
         var remoteResp = await _signaling.RequestAsync(_p.SfuId, remote, RequestTimeout, ct);
         var remoteSdp = remoteResp["data"]?["remoteSDP"]?.GetValue<string>()
-                        ?? throw new InvalidOperationException("remoteSDP assente");
+                        ?? throw new InvalidOperationException("remoteSDP missing");
 
         // The server SDP needs a few tweaks before SIPSorcery accepts it.
         var answer = new RTCSessionDescriptionInit { type = RTCSdpType.answer, sdp = SdpAdapter.ForSipSorcery(remoteSdp) };
         var rc = _pc.setRemoteDescription(answer);
         Log?.Invoke("setRemoteDescription: " + rc);
         if (rc != SetDescriptionResultEnum.OK)
-            throw new InvalidOperationException("setRemoteDescription fallita: " + rc);
+            throw new InvalidOperationException("setRemoteDescription failed: " + rc);
 
         // updateTransport is sent as a *notification*, but the server still replies.
         var update = Base("updateTransport");
@@ -131,7 +131,7 @@ public sealed class ShareScreenViewer : IAsyncDisposable
         var enable = Base("enableConsumer");
         enable["kind"] = "audio_video";
         await _signaling.RequestAsync(_p.SfuId, enable, RequestTimeout, ct);
-        Log?.Invoke("consumer attivo, in attesa di RTP");
+        Log?.Invoke("consumer active, waiting for RTP");
 
         // The SFU picks the simulcast layer from the receiver's estimated bandwidth, so announce a high one.
         _rembTimer = new Timer(_ => SendRemb(), null, TimeSpan.FromMilliseconds(500), TimeSpan.FromSeconds(1));
@@ -209,7 +209,7 @@ public sealed class ShareScreenViewer : IAsyncDisposable
             else if (media == SDPMediaTypesEnum.video)
                 lock (_videoSsrcs) _videoSsrcs.Add(pkt.Header.SyncSource);
         };
-        pc.onconnectionstatechange += s => Log?.Invoke("connessione: " + s);
+        pc.onconnectionstatechange += s => Log?.Invoke("connection: " + s);
         pc.oniceconnectionstatechange += s => Log?.Invoke("ICE: " + s);
         return pc;
     }
@@ -241,7 +241,7 @@ public sealed class ShareScreenViewer : IAsyncDisposable
         buf[19] = (byte)bitrate;
         for (int i = 0; i < ssrcs.Length; i++) WriteU32(buf, 20 + 4 * i, ssrcs[i]);
         try { pc.SendRtcpRaw(SDPMediaTypesEnum.video, buf); }
-        catch (Exception ex) { Log?.Invoke("REMB non inviato: " + ex.Message); }
+        catch (Exception ex) { Log?.Invoke("REMB not sent: " + ex.Message); }
     }
 
     private static void WriteU32(byte[] b, int o, uint v)
