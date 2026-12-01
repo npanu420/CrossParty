@@ -34,7 +34,7 @@ public static class Loc
 
     private static readonly Dictionary<string, string> It = new()
     {
-        ["app.title"] = "Party Viewer",
+        ["app.title"] = "CrossParty",
         ["account.none"] = "Accesso richiesto",
         ["account.connected"] = "Accesso effettuato",
         ["login.title"] = "Guarda i tuoi amici giocare, dal PC.",
@@ -157,7 +157,7 @@ public static class Loc
 
     private static readonly Dictionary<string, string> En = new()
     {
-        ["app.title"] = "Party Viewer",
+        ["app.title"] = "CrossParty",
         ["account.none"] = "Sign-in required",
         ["account.connected"] = "Signed in",
         ["login.title"] = "Watch your friends play, from your PC.",
