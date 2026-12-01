@@ -1,0 +1,15 @@
+<Project>
+
+  <PropertyGroup>
+    <Product>CrossParty</Product>
+    <Copyright>Copyright (c) 2026 npanu420</Copyright>
+    <Deterministic>true</Deterministic>
+    <!-- Keep local folder names out of compiled binaries and stack traces. -->
+    <PathMap>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)'))=/_/</PathMap>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+
+</Project>

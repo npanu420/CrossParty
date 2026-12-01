@@ -1,0 +1,34 @@
+<Window x:Class="PsApp.Windows.SonyLoginWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
+        Title="Accesso PlayStation" Width="480" Height="720" MinWidth="360" MinHeight="480"
+        Background="{StaticResource Bg}" Foreground="{StaticResource Text}" WindowStartupLocation="CenterOwner">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <Border Grid.Row="0" Background="{StaticResource CardAlt}" Padding="12,10">
+            <DockPanel>
+                <Button x:Name="CheckSessionButton" DockPanel.Dock="Right" Style="{StaticResource OutlineButton}"
+                        Click="CheckSession_Click" IsEnabled="False" Margin="10,0,0,0" />
+                <TextBlock x:Name="HostText" Text="playstation.com"
+                           Foreground="{StaticResource TextDim}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            </DockPanel>
+        </Border>
+
+        <wv2:WebView2 x:Name="Browser" Grid.Row="1" />
+
+        <Border x:Name="LoadingOverlay" Grid.Row="1" Background="{StaticResource Bg}">
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                <TextBlock x:Name="LoadingText" Foreground="{StaticResource TextDim}" FontSize="14"
+                           HorizontalAlignment="Center" TextWrapping="Wrap" Margin="20" />
+            </StackPanel>
+        </Border>
+        <TextBlock x:Name="LoginStatusText" Grid.Row="2" Foreground="{StaticResource TextDim}" TextWrapping="Wrap"
+                   Margin="12,10" Visibility="Collapsed" />
+    </Grid>
+</Window>

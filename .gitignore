@@ -1,0 +1,23 @@
+# Local research material, never commit (APKs, decompiled output, captures)
+re/
+*.apk
+*.dex
+*.pcap
+*.pcapng
+*.keys
+tokens.json
+secrets.*
+
+# .NET
+bin/
+obj/
+*.user
+
+# Login tokens and device id
+secrets/
+
+# Test recordings and session logs
+out/
+
+# Release builds
+publish/

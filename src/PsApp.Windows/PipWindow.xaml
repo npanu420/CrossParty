@@ -1,0 +1,17 @@
+<Window x:Class="PsApp.Windows.PipWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="PS Party Viewer" Width="420" Height="236" MinWidth="240" MinHeight="135"
+        Background="Black" Topmost="True" ShowInTaskbar="False"
+        WindowStyle="None" ResizeMode="CanResizeWithGrip">
+    <Grid>
+        <Image x:Name="VideoImage" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
+        <Border Background="#88000000" VerticalAlignment="Top" HorizontalAlignment="Stretch" Height="26"
+                MouseLeftButtonDown="Header_MouseLeftButtonDown">
+            <DockPanel Margin="8,0">
+                <Button DockPanel.Dock="Right" x:Name="CloseButton" Content="✕" Width="22" Height="20" Padding="0"
+                        Style="{StaticResource GhostButton}" Foreground="White" Click="CloseButton_Click" />
+            </DockPanel>
+        </Border>
+    </Grid>
+</Window>
