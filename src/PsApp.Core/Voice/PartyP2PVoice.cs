@@ -15,6 +15,7 @@ namespace PsApp.Core.Voice;
 public sealed class PartyP2PVoice : IAsyncDisposable
 {
     private const int OpusPt = 96;
+    private const string StunServer = "stun:stn.np.community.playstation.net:3478";
     private static readonly byte[] ControlHello = "hello"u8.ToArray();
 
     /// <summary>Platform numbers used by the Miranda protocol (PS3=1, PS4=3, PS5=5).</summary>
@@ -255,7 +256,13 @@ public sealed class PartyP2PVoice : IAsyncDisposable
     private Peer CreatePeer(string accountId, string platform, bool offerer)
     {
         // UDP/TLS/RTP/SAVPF like the PS App (with SAVP the libwebrtc on the other side may reject the m-line)
-        var pc = new RTCPeerConnection(new RTCConfiguration { X_UseRtpFeedbackProfile = true });
+        // Without a STUN server only LAN addresses end up in the SDP, so voice works only when the console
+        // is on the same network. This is the STUN server the PS App uses (libMirandaParty: stun:stn.%s.community.playstation.net).
+        var pc = new RTCPeerConnection(new RTCConfiguration
+        {
+            X_UseRtpFeedbackProfile = true,
+            iceServers = [new RTCIceServer { urls = StunServer }],
+        });
         pc.addTrack(new MediaStreamTrack(
             new List<AudioFormat> { new(AudioCodecsEnum.OPUS, OpusPt, 16000, 2, "minptime=10;stereo=0;useinbandfec=1") },
             MediaStreamStatusEnum.SendRecv));
