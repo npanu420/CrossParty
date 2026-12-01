@@ -20,7 +20,7 @@ Reactions from the mobile app are not supported yet and are disabled for now.
 |---|---|
 | ![Friend profile panel](docs/screenshots/profile.png) | ![Sign in screen](docs/screenshots/login.png) |
 
-The names, games and video in these screenshots are made up for the demo.
+The player names in these screenshots are made up for the demo, and the video frame is a Grand Theft Auto VI screenshot used for illustration only. Grand Theft Auto is a trademark of Take-Two Interactive.
 
 ## Requirements
 
