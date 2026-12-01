@@ -4,6 +4,8 @@ CrossParty is an unofficial Windows client for PlayStation Network parties. It l
 
 I started it because the only way to watch a friend's Share Screen on a computer was to keep BlueStacks or LDPlayer open in the background just for the PS App, which is heavy, laggy and caps the stream at a low resolution most of the time. CrossParty talks to the same PSN services the mobile app uses and renders the stream natively, up to 1080p at 30 fps.
 
+![Watching a friend's Share Screen inside a party](docs/screenshots/main.png)
+
 ## What it does
 
 You sign in with your PlayStation account through Sony's own login page, shown in a small embedded browser window, so two-step verification works as usual and your password never passes through the app. Once you are in, the main window shows your friends list. Pick a friend and create a party: CrossParty opens a private party and sends them an invite, which they can accept from the console.
@@ -13,6 +15,12 @@ When someone in the party starts Share Screen, the video starts playing on its o
 Party voice chat works in both directions. You can choose which microphone and output device to use from the settings menu. The interface is available in English and Italian.
 
 Reactions from the mobile app are not supported yet and are disabled for now.
+
+| Friend profile | Sign in |
+|---|---|
+| ![Friend profile panel](docs/screenshots/profile.png) | ![Sign in screen](docs/screenshots/login.png) |
+
+The names, games and video in these screenshots are made up for the demo.
 
 ## Requirements
 
